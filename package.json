@@ -1,17 +1,13 @@
 {
   "name": "tether-arena-youtube-bridge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
-  "scripts": {
-    "start": "node server.js"
-  },
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "youtubei.js": "^18.3.0"
+    "youtube-chat-next": "3.1.0"
   }
 }

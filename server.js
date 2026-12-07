@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import { Innertube, UniversalCache, YTNodes } from 'youtubei.js';
+import { LiveChat } from 'youtube-chat-next';
 
 const app = express();
 app.use(cors());
@@ -13,7 +13,9 @@ const clients = new Set();
 
 function publish(data) {
   const packet = `data: ${JSON.stringify(data)}\n\n`;
-  for (const res of clients) res.write(packet);
+  for (const res of clients) {
+    try { res.write(packet); } catch { clients.delete(res); }
+  }
 }
 
 function extractVideoId(input) {
@@ -33,14 +35,14 @@ function extractVideoId(input) {
 
 function stopCurrent() {
   if (livechat) {
-    try { livechat.stop(); } catch {}
+    try { livechat.stop('Disconnected by server'); } catch {}
     livechat = null;
   }
   state = { connected: false, videoId: null, message: 'Disconnected', connectedAt: null };
 }
 
 app.get('/', (_req, res) => {
-  res.type('html').send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tether Arena Bridge</title><body style="font:16px Arial;max-width:650px;margin:40px auto;padding:0 16px;background:#111827;color:#fff"><h2>Tether Arena – YouTube Bridge</h2><p id="status">Checking server…</p><p>This is the chat bridge backend. Connect a public live video using POST /connect.</p><pre id="out" style="white-space:pre-wrap;background:#1f2937;padding:12px;border-radius:8px"></pre><script>fetch('/status').then(r=>r.json()).then(x=>{document.querySelector('#status').textContent=x.connected?'Connected to '+x.videoId:x.message;document.querySelector('#out').textContent=JSON.stringify(x,null,2)}).catch(()=>document.querySelector('#status').textContent='Server error');</script></body></html>`);
+  res.type('html').send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tether Arena Bridge</title><body style="font:16px Arial;max-width:650px;margin:40px auto;padding:0 16px;background:#111827;color:#fff"><h2>Tether Arena – YouTube Bridge</h2><p id="status">Checking server…</p><p>Chat bridge backend. Connect a public live video using POST /connect.</p><pre id="out" style="white-space:pre-wrap;background:#1f2937;padding:12px;border-radius:8px"></pre><script>fetch('/status').then(r=>r.json()).then(x=>{document.querySelector('#status').textContent=x.connected?'Connected to '+x.videoId:x.message;document.querySelector('#out').textContent=JSON.stringify(x,null,2)}).catch(()=>document.querySelector('#status').textContent='Server error');</script></body></html>`);
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'tether-arena-bridge' }));
@@ -61,56 +63,62 @@ app.post('/connect', async (req, res) => {
   if (!videoId) return res.status(400).json({ error: 'Send a valid public YouTube live video URL or 11-character video ID.' });
 
   stopCurrent();
-  state = { connected: false, videoId, message: 'Connecting…', connectedAt: null };
+  state = { connected: false, videoId, message: 'Connecting to YouTube live chat…', connectedAt: null };
   publish({ type: 'status', ...state });
 
   try {
-    const yt = await Innertube.create({ cache: new UniversalCache(false), lang: 'en', location: 'US' });
-    const info = await yt.getInfo(videoId);
-    const chat = info.getLiveChat();
+    // youtube-chat-next uses the public watch page and Live Chat endpoint;
+    // no Google Cloud project, API key, or OAuth is required.
+    const chat = new LiveChat({ liveId: videoId }, 10000, 'live');
     livechat = chat;
 
-    chat.on('start', () => {
-      state = { connected: true, videoId, message: 'Live chat connected', connectedAt: new Date().toISOString() };
+    chat.on('start', (liveId) => {
+      state = { connected: true, videoId: liveId || videoId, message: 'Live chat connected', connectedAt: new Date().toISOString() };
       publish({ type: 'status', ...state });
     });
 
-    chat.on('chat-update', (action) => {
-      if (!action?.is?.(YTNodes.AddChatItemAction)) return;
-      const item = action.as(YTNodes.AddChatItemAction).item;
-      if (!item) return;
+    chat.on('chat', (item) => {
+      const author = item?.author?.name || 'Viewer';
+      const text = Array.isArray(item?.message)
+        ? item.message.map(m => ('text' in m ? m.text : (m.emojiText || ''))).join('')
+        : String(item?.message || '');
+      const timestamp = item?.timestamp instanceof Date ? item.timestamp.getTime() : Date.now();
 
-      const author = item.author?.name?.toString?.() || 'Viewer';
-      let event = null;
-
-      if (item.type === 'LiveChatTextMessage') {
-        const node = item.as(YTNodes.LiveChatTextMessage);
-        event = { type: 'message', author, text: node.message?.toString?.() || '', timestamp: Date.now() };
-      } else if (item.type === 'LiveChatPaidMessage') {
-        const node = item.as(YTNodes.LiveChatPaidMessage);
-        event = { type: 'superchat', author, text: node.message?.toString?.() || '', amount: node.purchase_amount?.toString?.() || '', timestamp: Date.now() };
-      } else if (item.type === 'LiveChatPaidSticker') {
-        const node = item.as(YTNodes.LiveChatPaidSticker);
-        event = { type: 'supersticker', author, amount: node.purchase_amount?.toString?.() || '', timestamp: Date.now() };
+      if (item?.superchat) {
+        const hasSticker = Boolean(item.superchat.sticker);
+        const event = hasSticker && !text.trim()
+          ? { type: 'supersticker', author, amount: item.superchat.amount || '', timestamp }
+          : { type: 'superchat', author, text, amount: item.superchat.amount || '', timestamp };
+        publish(event);
+      } else {
+        publish({ type: 'message', author, text, timestamp });
       }
-      if (event) publish(event);
     });
 
     chat.on('error', (error) => {
-      state = { connected: false, videoId, message: `Chat error: ${error?.message || 'unknown error'}`, connectedAt: null };
+      state = { connected: false, videoId, message: `YouTube chat error: ${error?.message || 'unknown error'}`, connectedAt: null };
       publish({ type: 'status', ...state });
+      console.error('[LiveChat error]', error?.stack || error);
     });
-    chat.on('end', () => {
-      state = { connected: false, videoId, message: 'The live stream has ended', connectedAt: null };
+
+    chat.on('end', (reason) => {
+      state = { connected: false, videoId, message: reason ? `Live chat ended: ${reason}` : 'The live stream has ended', connectedAt: null };
       publish({ type: 'status', ...state });
     });
 
-    chat.start();
-    res.json({ ok: true, message: 'Connection requested', videoId });
+    const started = await chat.start();
+    if (started === false) {
+      state = { connected: false, videoId, message: 'Could not start chat reader; check Render logs', connectedAt: null };
+      publish({ type: 'status', ...state });
+      return res.status(502).json({ error: state.message, videoId });
+    }
+    res.json({ ok: true, message: 'Chat reader started', videoId });
   } catch (error) {
-    stopCurrent();
+    if (livechat) { try { livechat.stop('Connection failed'); } catch {} }
+    livechat = null;
     state = { connected: false, videoId, message: error?.message || 'Could not connect', connectedAt: null };
     publish({ type: 'status', ...state });
+    console.error('[Connect error]', error?.stack || error);
     res.status(502).json({ error: state.message });
   }
 });
@@ -121,6 +129,4 @@ app.post('/disconnect', (_req, res) => {
   res.json({ ok: true, ...state });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Tether Arena bridge listening on ${PORT}`);
-});
+app.listen(PORT, '0.0.0.0', () => console.log(`Tether Arena bridge listening on ${PORT}`));
