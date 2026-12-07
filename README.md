@@ -1,23 +1,25 @@
-# Tether Arena – YouTube Chat Bridge (1.1)
+# Tether Arena – YouTube Chat Bridge (1.2)
 
-Node.js bridge for public YouTube Live chat using `youtube-chat-next` (unofficial; no Google Cloud project, API key, or OAuth required).
+Node.js bridge for public YouTube Live chat using `youtube-chat-next` (unofficial). No Google Cloud project, API key, or OAuth is required.
 
-## Render settings (keep current service)
+## Render settings
 - Runtime: Node
 - Build command: `npm install`
 - Start command: `npm start`
 - Health check path: `/health`
 
-Keep the existing Render service and its public URL. Deploy this archive to the same connected Git repository/service, replacing the three project files. No HTML URL change is needed.
+Replace the existing `server.js`, `package.json`, and `README.md` in the root of the GitHub repository. Keep the existing Render service and its URL.
 
 ## Endpoints
 - `GET /health`
 - `GET /status`
 - `GET /events` (SSE)
-- `POST /connect` JSON: `{"videoUrl":"https://www.youtube.com/watch?v=VIDEO_ID"}`
+- `POST /connect` with JSON `{"videoUrl":"https://www.youtube.com/watch?v=VIDEO_ID"}`
 - `POST /disconnect`
 
-## Important limitations
-This package reads YouTube's public watch page and unofficial InnerTube live-chat endpoint. It needs no Google Cloud setup, but it is not an official YouTube API, can break if YouTube changes its website, and cloud/datacenter IPs may still be rate-limited or blocked. This deployment is a test; if Render's outbound IP is blocked, switching libraries alone may not resolve it. The chat reader is configured for Live Chat (not Top Chat) and a conservative 10-second poll floor.
+## Rate limits
+The bridge uses a 30-second minimum polling interval to reduce requests. A YouTube 429 response stops the reader instead of repeatedly retrying and increasing the block. Wait before reconnecting; if the Render outbound IP remains blocked, a code change cannot remove that IP restriction and the service may need to run from another network/IP.
 
-Do not add passwords, browser cookies, OAuth tokens, or private keys to the repository.
+You can set `CHAT_POLL_INTERVAL_MS` in Render environment variables to a value greater than 30000. Values below 30000 are raised to 30000.
+
+This package uses unofficial YouTube web interfaces. It can break or be rate-limited without notice. Do not commit passwords, cookies, OAuth tokens, or private keys.
