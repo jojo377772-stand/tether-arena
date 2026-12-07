@@ -1,14 +1,15 @@
 import express from 'express';
 import cors from 'cors';
-import { LiveChat } from 'youtube-chat-next';
+import WebSocket from 'ws';
+import { randomUUID } from 'node:crypto';
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '32kb' }));
 
 const PORT = process.env.PORT || 10000;
-const POLL_INTERVAL_MS = Math.max(30000, Number(process.env.CHAT_POLL_INTERVAL_MS) || 30000);
-let livechat = null;
+const JWT = process.env.STREAMELEMENTS_JWT;
+let socket = null;
 let state = { connected: false, videoId: null, message: 'Not connected', connectedAt: null };
 const clients = new Set();
 
@@ -40,16 +41,16 @@ function extractVideoId(input) {
 }
 
 function stopCurrent(message = 'Disconnected') {
-  const current = livechat;
-  livechat = null;
+  const current = socket;
+  socket = null;
   if (current) {
-    try { current.stop(message); } catch (error) { console.warn('[LiveChat stop]', error?.message || error); }
+    try { current.close(1000, 'Client disconnected'); } catch {}
   }
   state = { connected: false, videoId: null, message, connectedAt: null };
 }
 
 app.get('/', (_req, res) => {
-  res.type('html').send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tether Arena Bridge</title><body style="font:16px Arial;max-width:650px;margin:40px auto;padding:0 16px;background:#111827;color:#fff"><h2>Tether Arena – YouTube Bridge</h2><p id="status">Checking server…</p><pre id="out" style="white-space:pre-wrap;background:#1f2937;padding:12px;border-radius:8px"></pre><script>fetch('/status').then(r=>r.json()).then(x=>{document.querySelector('#status').textContent=x.connected?'Connected to '+x.videoId:x.message;document.querySelector('#out').textContent=JSON.stringify(x,null,2)}).catch(()=>document.querySelector('#status').textContent='Server error');</script></body></html>`);
+  res.type('html').send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tether Arena Bridge</title><body style="font:16px Arial;max-width:650px;margin:40px auto;padding:0 16px;background:#111827;color:#fff"><h2>Tether Arena – YouTube Bridge</h2><p id="status">Checking server…</p><pre id="out" style="white-space:pre-wrap;background:#1f2937;padding:12px;border-radius:8px"></pre><script>fetch('/status').then(r=>r.json()).then(x=>{document.querySelector('#status').textContent=x.connected?'Connected to '+(x.videoId||'StreamElements'):x.message;document.querySelector('#out').textContent=JSON.stringify(x,null,2)}).catch(()=>document.querySelector('#status').textContent='Server error');</script></body></html>`);
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'tether-arena-bridge' }));
@@ -68,77 +69,86 @@ app.get('/events', (req, res) => {
 app.post('/connect', async (req, res) => {
   const videoId = extractVideoId(req.body?.videoUrl || req.body?.videoId);
   if (!videoId) return res.status(400).json({ error: 'Send a valid public YouTube live video URL or 11-character video ID.' });
+  if (!JWT) return res.status(500).json({ error: 'STREAMELEMENTS_JWT is not configured on the server.' });
 
   stopCurrent('Replacing previous connection');
-  setState({ connected: false, videoId, message: 'Connecting to YouTube live chat…', connectedAt: null });
+  setState({ connected: false, videoId, message: 'Connecting to StreamElements…', connectedAt: null });
 
-  const chat = new LiveChat({ liveId: videoId }, POLL_INTERVAL_MS, 'live');
-  livechat = chat;
+  const ws = new WebSocket('wss://astro.streamelements.com/');
+  socket = ws;
+  const nonce = randomUUID();
   let settled = false;
+  let timer;
 
-  chat.on('start', (liveId) => {
-    if (livechat !== chat) return;
+  const fail = (message) => {
+    if (socket !== ws) return;
     settled = true;
-    setState({ connected: true, videoId: liveId || videoId, message: 'Live chat connected', connectedAt: new Date().toISOString() });
+    clearTimeout(timer);
+    setState({ connected: false, videoId, message, connectedAt: null });
+    try { ws.close(); } catch {}
+    if (socket === ws) socket = null;
+  };
+
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('StreamElements connection timed out.')), 15000);
   });
 
-  chat.on('chat', (item) => {
-    if (livechat !== chat) return;
-    const author = item?.author?.name || 'Viewer';
-    const text = Array.isArray(item?.message)
-      ? item.message.map(part => ('text' in part ? part.text : (part.emojiText || ''))).join('')
-      : String(item?.message || '');
-    const timestamp = item?.timestamp instanceof Date ? item.timestamp.getTime() : Date.now();
-    if (item?.superchat) {
-      const hasSticker = Boolean(item.superchat.sticker);
-      publish(hasSticker && !text.trim()
-        ? { type: 'supersticker', author, amount: item.superchat.amount || '', timestamp }
-        : { type: 'superchat', author, text, amount: item.superchat.amount || '', timestamp });
-    } else {
-      publish({ type: 'message', author, text, timestamp });
-    }
-  });
+  const ready = new Promise((resolve, reject) => {
+    ws.on('message', (raw) => {
+      let msg;
+      try { msg = JSON.parse(raw.toString()); } catch { return; }
 
-  chat.on('error', (error) => {
-    if (livechat !== chat) return;
-    settled = true;
-    const message = error?.message || 'Unknown YouTube chat error';
-    const rateLimited = error?.name === 'RateLimitError' || /429|rate.?limit/i.test(message);
-    setState({
-      connected: false,
-      videoId,
-      message: rateLimited
-        ? 'YouTube rate-limited this server (429). Reader stopped; wait before trying again or use a different IP.'
-        : `YouTube chat error: ${message}`,
-      connectedAt: null
+      if (msg.type === 'welcome') {
+        ws.send(JSON.stringify({
+          type: 'subscribe',
+          nonce,
+          data: { topic: 'channel.chat', token: JWT, token_type: 'jwt' }
+        }));
+        return;
+      }
+
+      if (msg.type === 'response' && msg.nonce === nonce) {
+        if (msg.error) {
+          reject(new Error(msg.data?.message || msg.error));
+        } else {
+          settled = true;
+          clearTimeout(timer);
+          setState({ connected: true, videoId, message: 'StreamElements chat connected', connectedAt: new Date().toISOString() });
+          resolve();
+        }
+        return;
+      }
+
+      if (msg.type === 'message' && msg.topic === 'channel.chat') {
+        const data = msg.data || {};
+        if (data.provider !== 'youtube' || data.event !== 'message') return;
+        const author = data.author?.name || 'Viewer';
+        const text = String(data.text || '');
+        const timestamp = Date.parse(data.sent_at || msg.ts || '') || Date.now();
+        publish({ type: 'message', author, text, timestamp });
+      }
     });
-    console.error('[LiveChat error]', error?.stack || error);
-    try { chat.stop('Stopped after chat error'); } catch {}
-    if (livechat === chat) livechat = null;
-  });
 
-  chat.on('end', (reason) => {
-    if (livechat !== chat) return;
-    setState({ connected: false, videoId, message: reason ? `Live chat ended: ${reason}` : 'The live stream has ended', connectedAt: null });
-    livechat = null;
+    ws.on('error', (error) => reject(new Error(error?.message || 'StreamElements websocket error')));
+    ws.on('close', () => {
+      if (socket !== ws) return;
+      if (!settled) reject(new Error('StreamElements closed the connection before subscribing.'));
+      else {
+        socket = null;
+        setState({ connected: false, videoId, message: 'StreamElements connection closed', connectedAt: null });
+      }
+    });
   });
 
   try {
-    const started = await chat.start();
-    if (started === false) {
-      if (livechat === chat) livechat = null;
-      try { chat.stop('Startup failed'); } catch {}
-      if (!settled) setState({ connected: false, videoId, message: 'Could not start chat reader. Check Render logs for the underlying YouTube error.', connectedAt: null });
-      return res.status(502).json({ error: state.message, videoId });
-    }
-    return res.json({ ok: true, message: 'Chat reader started', videoId, pollIntervalMs: POLL_INTERVAL_MS });
+    await Promise.race([ready, timeout]);
+    return res.json({ ok: true, message: 'StreamElements chat connected', videoId });
   } catch (error) {
-    if (livechat === chat) livechat = null;
-    try { chat.stop('Connection failed'); } catch {}
-    const message = error?.message || 'Could not connect';
-    setState({ connected: false, videoId, message, connectedAt: null });
-    console.error('[Connect error]', error?.stack || error);
-    return res.status(502).json({ error: message, videoId });
+    const message = error?.message || 'Could not connect to StreamElements';
+    fail(`StreamElements error: ${message}`);
+    return res.status(502).json({ error: state.message, videoId });
+  } finally {
+    clearTimeout(timer);
   }
 });
 
@@ -149,5 +159,5 @@ app.post('/disconnect', (_req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Tether Arena bridge listening on ${PORT}; chat poll interval ${POLL_INTERVAL_MS}ms`);
+  console.log(`Tether Arena bridge listening on ${PORT}; StreamElements websocket mode`);
 });
