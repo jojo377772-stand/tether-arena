@@ -1,6 +1,6 @@
 {
   "name": "tether-arena-youtube-bridge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
@@ -8,6 +8,6 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "youtube-chat-next": "3.1.0"
+    "ws": "^8.18.0"
   }
 }
