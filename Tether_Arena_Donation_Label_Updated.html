@@ -237,12 +237,12 @@ const CUT_DIST2=(PLAYER_R*.62)**2;
 function cutTether(t){
  if(!t.active)return;
  const p=players[t.owner];if(!p||!p.alive){t.active=false;return;}
- if(p.shields>0){p.shields--;showLiveEvent('🛡️ '+p.name+' blocked one hit');scoreDirty=true;return;}
+ if(p.shields>0){p.shields--;playSfx('shield');showLiveEvent('🛡️ '+p.name+' blocked one hit');scoreDirty=true;return;}
  t.active=false;
  let remaining=0;
  for(let i=0;i<tethers.length;i++)if(tethers[i].owner===p.id&&tethers[i].active)remaining++;
  if(remaining===0){
-  p.alive=false;spawnEliminationEffect(p);
+  p.alive=false;spawnEliminationEffect(p);playSfx('pop');
   $('alive').textContent=players.filter(x=>x.alive).length;
   $('state').textContent=p.name+' ELIMINATED';
  }
