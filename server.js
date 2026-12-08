@@ -9,7 +9,12 @@ app.use(express.json({ limit: '32kb' }));
 
 const PORT = process.env.PORT || 10000;
 const JWT = process.env.STREAMELEMENTS_JWT;
+const DONOFA_API_KEY = process.env.DONOFA_API_KEY;
 let socket = null;
+let donofaSocket = null;
+let donofaReconnectTimer = null;
+let donofaReconnectDelay = 5000;
+const seenDonations = new Set();
 let state = { connected: false, videoId: null, message: 'Not connected', connectedAt: null };
 const clients = new Set();
 
@@ -49,12 +54,105 @@ function stopCurrent(message = 'Disconnected') {
   state = { connected: false, videoId: null, message, connectedAt: null };
 }
 
+
+// Donofa real-time donations via its documented Laravel Reverb/Pusher feed.
+// Keep the API key on the server; it is used only as the private user-channel name.
+function connectDonofa() {
+  if (!DONOFA_API_KEY) {
+    console.log('Donofa bridge disabled: DONOFA_API_KEY is not configured.');
+    return;
+  }
+  if (donofaSocket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(donofaSocket.readyState)) return;
+
+  const ws = new WebSocket('wss://ws.donofa.com/app/AF5Ed2JK?protocol=7&client=js&version=8.5.0');
+  donofaSocket = ws;
+  let handshakeTimer = setTimeout(() => {
+    if (donofaSocket === ws && ws.readyState === WebSocket.OPEN) {
+      console.error('Donofa WebSocket handshake timed out; reconnecting.');
+      try { ws.close(); } catch {}
+    }
+  }, 15000);
+
+  ws.on('open', () => {
+    console.log('Donofa WebSocket transport opened; waiting for Pusher handshake.');
+  });
+
+  ws.on('message', (raw) => {
+    let packet;
+    try { packet = JSON.parse(raw.toString()); } catch { return; }
+
+    if (packet.event === 'pusher:connection_established') {
+      clearTimeout(handshakeTimer);
+      ws.send(JSON.stringify({
+        event: 'pusher:subscribe',
+        data: { channel: `user.${DONOFA_API_KEY}` }
+      }));
+      donofaReconnectDelay = 5000;
+      console.log('Donofa user-channel subscription requested.');
+      return;
+    }
+
+    if (packet.event === 'pusher:ping') {
+      try { ws.send(JSON.stringify({ event: 'pusher:pong', data: {} })); } catch {}
+      return;
+    }
+
+    if (packet.event === 'pusher:error') {
+      console.error('Donofa Pusher protocol error:', packet.data || 'unknown error');
+      try { ws.close(); } catch {}
+      return;
+    }
+
+    if (packet.event !== 'donate.created') return;
+
+    let donation = packet.data;
+    if (typeof donation === 'string') {
+      try { donation = JSON.parse(donation); } catch { return; }
+    }
+    if (!donation || String(donation.status || '').toLowerCase() !== 'paid') return;
+
+    const id = donation.id == null ? null : String(donation.id);
+    if (id && seenDonations.has(id)) return;
+    if (id) {
+      seenDonations.add(id);
+      if (seenDonations.size > 2000) seenDonations.delete(seenDonations.values().next().value);
+    }
+
+    // Preserve the original amount and currency. The streamer makes the decision manually.
+    publish({
+      type: 'donation',
+      source: 'donofa',
+      donationId: id,
+      author: String(donation.name || 'Anonymous'),
+      amount: donation.amount ?? null,
+      currency: String(donation.currency || donation.type || ''),
+      text: String(donation.message || ''),
+      timestamp: donation.created_at || new Date().toISOString()
+    });
+    console.log(`Donofa paid donation received (id: ${id || 'unknown'}).`);
+  });
+
+  ws.on('error', (error) => {
+    console.error('Donofa WebSocket error:', error?.message || 'unknown error');
+  });
+
+  ws.on('close', () => {
+    clearTimeout(handshakeTimer);
+    if (donofaSocket !== ws) return;
+    donofaSocket = null;
+    console.log(`Donofa WebSocket closed; reconnecting in ${donofaReconnectDelay / 1000}s.`);
+    clearTimeout(donofaReconnectTimer);
+    donofaReconnectTimer = setTimeout(connectDonofa, donofaReconnectDelay);
+    donofaReconnectDelay = Math.min(donofaReconnectDelay * 2, 60000);
+  });
+}
+
 app.get('/', (_req, res) => {
   res.type('html').send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tether Arena Bridge</title><body style="font:16px Arial;max-width:650px;margin:40px auto;padding:0 16px;background:#111827;color:#fff"><h2>Tether Arena – YouTube Bridge</h2><p id="status">Checking server…</p><pre id="out" style="white-space:pre-wrap;background:#1f2937;padding:12px;border-radius:8px"></pre><script>fetch('/status').then(r=>r.json()).then(x=>{document.querySelector('#status').textContent=x.connected?'Connected to '+(x.videoId||'StreamElements'):x.message;document.querySelector('#out').textContent=JSON.stringify(x,null,2)}).catch(()=>document.querySelector('#status').textContent='Server error');</script></body></html>`);
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'tether-arena-bridge' }));
-app.get('/status', (_req, res) => res.json(state));
+app.get('/status', (_req, res) => res.json({ ...state, donofa: { configured: Boolean(DONOFA_API_KEY), connected: Boolean(donofaSocket && donofaSocket.readyState === WebSocket.OPEN) } }));
 
 app.get('/events', (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
@@ -159,5 +257,6 @@ app.post('/disconnect', (_req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Tether Arena bridge listening on ${PORT}; StreamElements websocket mode`);
+  console.log(`Tether Arena bridge listening on ${PORT}; StreamElements chat + Donofa donations`);
+  connectDonofa();
 });
