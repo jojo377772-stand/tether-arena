@@ -199,13 +199,13 @@ function handleDonation(event){
 function handleAbilityEvent(event){
  if(event.type==='like'){
   const n=Math.max(1,Math.floor(Number(event.count)||1));
-  for(let i=0;i<n;i++)spawnAbility('speed');
+  for(let i=0;i<n;i++)spawnAbility('speed');playSfx('speed');
  }else if(event.type==='subscribe'){
   spawnAbility('shield');speak('A new subscriber just joined! Welcome to the arena!');playSfx('shield');
  }else if(event.type==='superchat'){
-  applyMeteor();speak('Super Chat or Super Gift received! Thank you for the amazing support!');playSfx('meteor');
+  applyMeteor();speak((event.author||'A viewer')+' sent a Super Chat or Super Gift! Thank you for the amazing support!');playSfx('meteor');
  }else if(event.type==='supersticker'){
-  spawnAbility('mystery');speak('A Super Sticker has arrived! Thank you for the gift!');playSfx('gift');
+  spawnAbility('mystery');speak((event.author||'A viewer')+' sent a Super Sticker! Thank you for the gift!');playSfx('gift');
  }else if(event.type==='donation'){
   handleDonation(event);
  }
