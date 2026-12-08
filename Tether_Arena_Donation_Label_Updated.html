@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Virtual Racing — Tether Arena V14 Smooth</title>
+<style>
+:root{color-scheme:dark;--bg:#070b13;--panel:#101827;--muted:#9aabc2;--line:#26364d;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#17243a,#070b13 60%);color:#f4f7fb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:900;letter-spacing:.08em}.brand span{color:#4ce0c1}.pill{font-size:12px;color:#b9c9dc;border:1px solid #34445c;border-radius:99px;padding:5px 9px}
+main{max-width:1050px;margin:auto;padding:8px 12px 24px;display:grid;gap:12px}.top{display:grid;grid-template-columns:1fr auto;gap:10px}.panel{background:linear-gradient(145deg,#121e30,#0c1421);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 10px 30px #0004}
+.top .panel{padding:8px 11px}.top .timer{font-size:clamp(20px,4vw,29px);margin-top:1px}.top .battle strong{font-size:19px}.top .kicker{font-size:9px}.top .small{font-size:10px}.top{gap:7px}
+.kicker{font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:800}.timer{font-size:clamp(27px,7vw,42px);font-weight:900;line-height:1.1;margin-top:3px;font-variant-numeric:tabular-nums}.battle{min-width:100px;text-align:right}.battle strong{display:block;font-size:25px;color:var(--gold)}
+.arenaWrap{position:relative;width:min(94vw,620px);margin:0 auto;aspect-ratio:1;min-height:0;height:auto;filter:none;contain:strict;overflow:hidden;overflow-anchor:none} body,main,.right,.arenaSection{overflow-anchor:none} canvas{width:100%;height:100%;display:block;aspect-ratio:1;flex:none}canvas{width:100%;height:100%;display:block;border-radius:50%}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.overlay span{background:#07101dcc;border:1px solid #ffffff30;padding:9px 15px;border-radius:30px;font-size:15px;font-weight:900;color:#dbe8f6;backdrop-filter:blur(8px)}.winner-card{display:flex;flex-direction:column;align-items:center;gap:10px;background:#07101deF;border:2px solid #ffc857;border-radius:22px;padding:16px 22px;box-shadow:0 12px 50px #000b;text-align:center;max-width:82%}.winner-card img{width:min(44vw,230px);height:min(44vw,230px);object-fit:cover;object-position:center 18%;border-radius:50%;border:5px solid #ffc857;box-shadow:0 0 28px #ffc85788}.winner-card .winner-name{font-size:clamp(19px,4vw,30px);font-weight:1000;color:#ffc857;line-height:1.1}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.player{display:flex;align-items:center;gap:9px;min-height:62px;background:#0b1421;border:1px solid #23344a;border-radius:12px;padding:7px;min-width:0}.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#08111d;border:2px solid #ffffff80;background:var(--c);overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:50%}.pname{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pmeta{font-size:11px;color:var(--muted)}.pts{margin-left:auto;font-weight:900;color:var(--gold)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:11px;padding:11px 15px;font-weight:850;color:#07111d;background:#4ce0c1;cursor:pointer}button.secondary{background:#24354b;color:#e8f0fa}button.warn{background:#ffc857}button:disabled{opacity:.4;cursor:not-allowed}
+.small{font-size:12px;color:var(--muted);line-height:1.45}.status{color:#4ce0c1;font-weight:800}.queue-list{display:grid;gap:6px;max-height:220px;overflow:auto}.queue-item{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#0b1421;border:1px solid #23344a;border-radius:10px;font-size:12px}.queue-item b{margin-left:auto;color:var(--gold)}.chatrow{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}input{width:100%;background:#08111d;border:1px solid #34445c;border-radius:9px;padding:10px;color:#fff;min-width:0}.sectiongap{height:12px}.abilityLegend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 auto 10px}.abilityChip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 5px;border:1px solid #34445c;border-radius:12px;background:#0b1421;font-size:12px;font-weight:750;text-align:left}.abilityChip .abilityArt{width:44px;height:40px;object-fit:contain;border-radius:11px;box-shadow:0 3px 12px #0005}.abilityChip .subArt{display:grid;place-items:center;background:#fff;color:#e62117;font-size:20px;font-weight:1000;letter-spacing:.04em;border:2px solid #e62117}.abilityChip.donationChip{grid-column:1 / -1;flex-direction:row;gap:12px;justify-content:flex-start;padding:8px 14px;border:2px solid #35c879;background:linear-gradient(110deg,#123b2a,#0b1421)}.abilityChip.donationChip .abilityArt{width:112px;height:70px;max-width:38%;object-fit:contain;flex:0 0 auto}.abilityChip.donationChip div{text-align:left;font-size:13px;font-weight:950}.abilityChip.donationChip span{font-size:11px}.abilityChip b{display:grid;place-items:center;width:44px;height:40px;border-radius:11px;background:linear-gradient(145deg,#22354b,#0b1421);box-shadow:inset 0 0 0 1px #ffffff18;font-size:25px;min-width:32px;text-align:center;line-height:1.1}.abilityChip div{text-align:center;font-size:10px;line-height:1.2}.abilityChip span{display:block;color:var(--muted);font-size:9px;font-weight:600;margin-top:3px;line-height:1.25}.abilityNote{text-align:center;margin-top:5px}.testPanel{margin-top:12px;padding:11px;background:#0b1421;border:1px dashed #526783;border-radius:12px}.testGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;margin-top:9px}.testGrid button{font-size:11px;padding:10px 8px}.testHint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+@media(max-width:560px){.abilityLegend{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.abilityChip{min-height:78px;padding:5px 2px;gap:3px;font-size:10px}.abilityChip .abilityArt{width:34px;height:31px;border-radius:8px}.abilityChip .subArt{font-size:15px}.abilityChip b{width:34px;height:31px;min-width:28px;font-size:19px}.abilityChip div{font-size:8px;line-height:1.15}.abilityChip span{font-size:7px;line-height:1.15;margin-top:2px}.abilityChip.donationChip{min-height:64px;grid-column:1 / -1;padding:5px 10px;gap:8px}.abilityChip.donationChip .abilityArt{width:82px;height:48px;max-width:30%}.abilityChip.donationChip div{text-align:left;font-size:12px}.abilityChip.donationChip span{font-size:9px}}
+@media(min-width:760px){main{grid-template-columns:1.2fr .8fr;align-items:start}.top,.arenaSection{grid-column:1}.right{grid-column:2;grid-row:1 / span 4}.arenaWrap{width:min(56vw,560px)}}
+</style></head>
+<body>
+<header><div class="brand">VIRTUAL <span>RACING</span></div><div class="pill">TETHER ARENA · V14 SMOOTH</div></header>
+<main>
+<section class="top"><div class="panel"><div class="kicker">ROUND TIMER</div><div class="timer" id="timer">00:00</div><div class="small" id="state">Ready · Chat requests join the next-round queue</div></div><div class="panel battle"><div class="kicker">ROUND</div><strong id="battle">#01</strong><div class="small"><span id="alive">6</span> ALIVE</div></div></section>
+<section class="arenaSection panel"><div class="abilityLegend" aria-label="Ability guide">
+<div class="abilityChip"><img class="abilityArt" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjkwIiBoZWlnaHQ9IjkwIiByeD0iMjIiIGZpbGw9IiMxOTNkNGEiLz48cGF0aCBkPSJNMzAgNDNoLTl2MzRoMTJWNDN6bTEyIDM0aDI3YzUgMCA4LTMgOS04bDUtMjNjMS01LTItOS03LTlINThsMy0xNGMxLTUtMi04LTYtOC0yIDAtNCAyLTUgNEwzOSAzOWMtMiAzLTQgNC03IDR2MzR6IiBmaWxsPSIjNGNlMGMxIiBzdHJva2U9IiNjOGZmZjQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==" alt="Like icon"><div>1 LIKE = SPEED<span>⚡ 10 seconds</span></div></div>
+<div class="abilityChip"><div class="abilityArt subArt" role="img" aria-label="SUB">SUB</div><div>NEW SUB = SHIELD<span>🛡️ Blocks one hit</span></div></div>
+<div class="abilityChip"><img class="abilityArt" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgOTAiPjxyZWN0IHg9IjUiIHk9IjUiIHdpZHRoPSIxMTAiIGhlaWdodD0iODAiIHJ4PSIyMCIgZmlsbD0iI2ZmMTc0NCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNNDcgMjUgTDQ3IDY1IEw4MSA0NSBaIiBmaWxsPSJ3aGl0ZSIvPjxwYXRoIGQ9Ik0xOCAxN2w1IDggOSAyLTcgNiAxIDktOC01LTggNSAyLTktNy02IDktMnpNOTggNTZsNCA3IDggMi02IDUgMSA4LTctNC03IDQgMi04LTYtNSA4LTJ6IiBmaWxsPSIjZmZkNTRmIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS41Ii8+PC9zdmc+" alt="YouTube Super Sticker"><div>STICKER = MYSTERY BOX<span>🎁 Random speed, shield or lightning</span></div></div>
+<div class="abilityChip"><img class="abilityArt" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjkwIiBoZWlnaHQ9IjkwIiByeD0iMjIiIGZpbGw9IiM0ODI1MWUiLz48cGF0aCBkPSJNMjIgNzAgMTAgODZsMjktOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY5YjQyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMSAyMGMxNy03IDQzIDUgNDcgMjUgNCAxOS0xMSAzNC0yOSAzMC0xOS00LTMwLTMwLTE4LTU1eiIgZmlsbD0iI2ZmNzg0ZCIgc3Ryb2tlPSIjZmZkMGE0IiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJtNDIgMjkgOSAxMSAxNSAzLTEyIDctNCAxNS04LTEzLTE0LTUgMTQtNHoiIGZpbGw9IiNmZmM4NTciLz48L3N2Zz4=" alt="Super Chat icon"><div>SUPER CHAT = METEOR<span>☄️ Cuts up to 3 ropes</span></div></div>
+<div class="abilityChip donationChip"><img class="abilityArt" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTEwIj48cmVjdCB4PSI3IiB5PSIyOCIgd2lkdGg9IjEzMiIgaGVpZ2h0PSI3MCIgcng9IjkiIHRyYW5zZm9ybT0icm90YXRlKC04IDcgMjgpIiBmaWxsPSIjMTY4MzRhIiBzdHJva2U9IiM5ZGYwYjgiIHN0cm9rZS13aWR0aD0iNCIvPjxyZWN0IHg9IjI3IiB5PSIxNyIgd2lkdGg9IjEzMiIgaGVpZ2h0PSI3MCIgcng9IjkiIHRyYW5zZm9ybT0icm90YXRlKDUgMjcgMTcpIiBmaWxsPSIjMjBhNjVkIiBzdHJva2U9IiNiNGZmZDAiIHN0cm9rZS13aWR0aD0iNCIvPjxyZWN0IHg9IjQ1IiB5PSIyNiIgd2lkdGg9IjEwNSIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwZmZlOSIgc3Ryb2tlLXdpZHRoPSIzIi8+PGNpcmNsZSBjeD0iOTgiIGN5PSI1MyIgcj0iMTgiIGZpbGw9IiNkOWZmZTUiLz48cGF0aCBkPSJNMTAzIDM5Yy0xMy01LTE5IDEwLTUgMTMgMTQgMyA2IDE4LTcgMTJtNy0zMXY0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTY4MzRhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==" alt="Stack of dollar bills"><div>DONATION RECEIVED · CHECK AMOUNT<span>مبلغ دونیت را خودت بررسی می‌کنی؛ تصمیم بستن لایو با خودته</span></div></div>
+</div><div class="small abilityNote">Items appear in the arena. The first player to touch an item collects it.</div>
+<div class="arenaWrap"><canvas id="game" width="720" height="720"></canvas><div class="overlay" id="overlay"><span>PRESS START TO BEGIN</span></div></div>
+<div class="testPanel"><div class="kicker">MANUAL TEST CONTROLS</div><div class="small">Use these buttons to test without YouTube. Start the round first so players can move and collect spawned items.</div>
+<div class="testGrid"><button class="secondary" id="testLike">👍 Test 1 like</button><button class="secondary" id="testSub">🔔 Test new sub</button><button class="secondary" id="testSticker">🎟️ Test sticker</button><button class="secondary" id="testSuperchat">☄️ Test Super Chat</button><button class="warn" id="testDonation">💝 Test Donation Notice</button></div><div class="testHint" id="testStatus">Manual tests do not send real YouTube events. Spawned items must be collected by a player.</div></div>
+<div class="controls" style="justify-content:center;margin-top:12px"><button id="start">▶ START</button><button class="secondary" id="pause">Ⅱ PAUSE</button><button class="warn" id="next">NEXT ROUND</button></div></section>
+<section class="right panel">
+<div class="score" id="score"></div>
+<div class="sectiongap"></div><div class="kicker">CHAT REQUEST / NEXT ROUND QUEUE</div>
+<div class="small" style="margin:5px 0 8px">Type a footballer's name to reserve them for a future round. Duplicate requests in the same queue are ignored.</div>
+<div class="chatrow"><input id="chatName" type="text" placeholder="e.g. Messi, CR7, Ronaldinho"><button id="send">SEND</button></div>
+<div class="small" id="chatStatus" style="margin:6px 0">Manual queue is available. Connect the YouTube live chat bridge below.</div>
+<div class="sectiongap"></div><div class="kicker">YOUTUBE LIVE CONNECTION</div>
+<div class="chatrow"><input id="liveUrl" type="url" placeholder="Paste YouTube live URL"><button id="connectLive">CONNECT</button></div>
+<div class="controls" style="margin-top:6px"><button class="secondary" id="disconnectLive">DISCONNECT</button><span class="small" id="liveStatus">Bridge: disconnected</span></div>
+<div class="small" id="liveEvent" style="margin-top:6px;overflow-wrap:anywhere">Waiting for live chat events.</div>
+<div class="queue-list" id="queue"></div>
+<div class="sectiongap"></div><div class="kicker">ROUND RULES</div>
+<div class="small">Each round has exactly 6 players. All players have equal movement speed. Players start each round with zero strands. Each wall collision creates 3 new strands. When all strands belonging to a player are cut, that player is eliminated. The previous round winner advances automatically; queued chat requests fill the remaining places then random players fill any remaining places if the queue is short.</div>
+<div class="sectiongap"></div><div class="controls"><button class="secondary" id="clearQueue">CLEAR QUEUE</button><button class="secondary" id="resetAll">RESET GAME</button></div>
+</section>
+</main>
+<script>
+const cvs=document.getElementById('game'),ctx=cvs.getContext('2d',{alpha:false});
+// Lower internal resolution reduces GPU work on mid-range phones while CSS keeps it crisp.
+cvs.width=540;cvs.height=540;ctx.scale(.75,.75);
+const roster = [
+["Lionel Messi","MESSI"],["Cristiano Ronaldo","RONALDO"],["Neymar Jr","NEYMAR"],["Kylian Mbappé","MBAPPE"],["Erling Haaland","HAALAND"],["Lamine Yamal","YAMAL"],["Vinícius Júnior","VINI"],["Jude Bellingham","BELLINGHAM"],["Mohamed Salah","SALAH"],["Harry Kane","KANE"],
+["Robert Lewandowski","LEWANDOWSKI"],["Kevin De Bruyne","DE BRUYNE"],["Luka Modrić","MODRIC"],["Antoine Griezmann","GRIEZMANN"],["Son Heung-min","SON"],["Bukayo Saka","SAKA"],["Phil Foden","FODEN"],["Rodri","RODRI"],["Lautaro Martínez","LAUTARO"],["Karim Benzema","BENZEMA"],
+["Luis Suárez","SUAREZ"],["Virgil van Dijk","VAN DIJK"],["Sergio Ramos","RAMOS"],["Thibaut Courtois","COURTOIS"],["Zlatan Ibrahimović","ZLATAN"],["Pedri","PEDRI"],["Gavi","GAVI"],["Jamal Musiala","MUSIALA"],["Florian Wirtz","WIRTZ"],["Declan Rice","RICE"],
+["Cole Palmer","PALMER"],["Bruno Fernandes","BRUNO"],["Bernardo Silva","BERNARDO"],["Rafael Leão","LEAO"],["Victor Osimhen","OSIMHEN"],["Paulo Dybala","DYBALA"],["Ángel Di María","DI MARIA"],["Sadio Mané","MANE"],["Edinson Cavani","CAVANI"],["Sergio Agüero","AGUERO"],
+["Pelé","PELE"],["Diego Maradona","MARADONA"],["Ronaldinho","RONALDINHO"],["Ronaldo Nazário","R9"],["Zinedine Zidane","ZIDANE"],["David Beckham","BECKHAM"],["Thierry Henry","HENRY"],["Wayne Rooney","ROONEY"],["Andrés Iniesta","INIESTA"],["Xavi","XAVI"],
+["Paolo Maldini","MALDINI"],["Roberto Carlos","ROBERTO CARLOS"],["Kaká","KAKA"],["Rivaldo","RIVALDO"],["Francesco Totti","TOTTI"],["Andrea Pirlo","PIRLO"],["Iker Casillas","CASILLAS"],["Gianluigi Buffon","BUFFON"],["Didier Drogba","DROGBA"],["Samuel Eto'o","ETO'O"],
+["Johan Cruyff","CRUYFF"],["Franz Beckenbauer","BECKENBAUER"],["George Best","BEST"],["Fabio Cannavaro","CANNAVARO"],["Ruud Gullit","GULLIT"],["Marco van Basten","VAN BASTEN"],["Dennis Bergkamp","BERGKAMP"],["Eric Cantona","CANTONA"],["Roberto Baggio","BAGGIO"],["Ferenc Puskás","PUSKAS"],
+["Gerd Müller","GERD MULLER"],["Eusébio","EUSEBIO"],["Lev Yashin","YASHIN"],["Cafu","CAFU"],["Lothar Matthäus","MATTHAUS"],["Steven Gerrard","GERRARD"],["Frank Lampard","LAMPARD"],["Paul Scholes","SCHOLES"],["Petr Čech","CECH"],["John Terry","TERRY"],
+["Carlos Valderrama","VALDERRAMA"],["Hristo Stoichkov","STOICHKOV"],["Andriy Shevchenko","SHEVCHENKO"],["Michael Ballack","BALLACK"],["Clarence Seedorf","SEEDORF"],["Patrick Vieira","VIEIRA"],["Yaya Touré","YAYA TOURE"],["Ryan Giggs","GIGGS"],["Luis Figo","FIGO"],["Riyad Mahrez","MAHREZ"],
+["Alexis Sánchez","ALEXIS"],["Gareth Bale","BALE"],["Eden Hazard","HAZARD"],["Mesut Özil","OZIL"],["Thomas Müller","THOMAS MULLER"],["Gheorghe Hagi","HAGI"],["Alan Shearer","SHEARER"],["Gabriel Batistuta","BATISTUTA"],["Romário","ROMARIO"],["Carlos Tevez","TEVEZ"]
+];
+const aliases = new Map();
+const playerPhotos = new Map();
+const photoTitles = {"Ronaldo Nazário":"Ronaldo (Brazilian footballer)","Ronaldo Nazario":"Ronaldo (Brazilian footballer)","Cristiano Ronaldo":"Cristiano Ronaldo","Pelé":"Pelé","Kaká":"Kaká","Cafu":"Cafu"};
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+roster.forEach((p,i)=>{[p[0],p[1],p[0].split(' ').slice(-1)[0]].forEach(a=>aliases.set(norm(a),i))});
+["cr7","cristiano","ronaldo"].forEach(a=>aliases.set(norm(a),1));
+["messi10","leo"].forEach(a=>aliases.set(norm(a),0));
+["r9","ronaldo nazario","fenomeno"].forEach(a=>aliases.set(norm(a),43));
+const colors=['#f5c542','#36d99a','#ff5b66','#5c83ff','#bd72ff','#ff9b42'];
+let players=[],tethers=[],abilityItems=[],meteors=[],eliminationEffects=[],lightningEffects=[],queue=[],running=false,paused=false,starting=false,startDelayTimer=0,raf=0,last=0,elapsed=0,battle=1,scoreDirty=true,lastScoreRender=0,championIndex=null,roundEnded=false,photoLoads=new Set(),physicsAccumulator=0;
+const $=id=>document.getElementById(id),CX=360,CY=360,RING_R=330,ANCHOR_R=316,PLAYER_R=38,PLAYER_LIMIT=ANCHOR_R-PLAYER_R-1;
+function makePlayer(index,id){return {id,name:roster[index][0],tag:roster[index][1],color:colors[id%colors.length],x:0,y:0,vx:0,vy:0,alive:true,score:0,shields:0,speedUntil:0}}
+function chooseRound(advanceIndex=null){
+ const selected=[],used=new Set();
+ if(advanceIndex!==null && advanceIndex!==undefined){selected.push(advanceIndex);used.add(advanceIndex)}
+ // Use every available queue request in FIFO order, then randomly fill any remaining slots.
+ while(queue.length&&selected.length<6){
+  const idx=queue.shift();
+  if(!used.has(idx)){selected.push(idx);used.add(idx)}
+ }
+ const available=roster.map((_,i)=>i).filter(i=>!used.has(i));
+ while(selected.length<6&&available.length){
+  const pick=Math.floor(Math.random()*available.length);
+  selected.push(available.splice(pick,1)[0]);
+ }
+ return selected;
+}
+function createRound(indices){
+ players=[];tethers=[];abilityItems=[];meteors=[];eliminationEffects=[];lightningEffects=[];
+ indices.forEach((idx,i)=>{
+  const p=makePlayer(idx,i),a=Math.PI*2*i/6,r=145;
+  p.x=CX+Math.cos(a)*r;p.y=CY+Math.sin(a)*r;
+  const direction=Math.random()*Math.PI*2;p.vx=Math.cos(direction)*PLAYER_SPEED;p.vy=Math.sin(direction)*PLAYER_SPEED;
+  players.push(p);
+ });
+ // No starting tethers: every player begins with zero. Wall collisions add 3 new tethers.
+ $('alive').textContent=players.length;scoreDirty=true;renderScore();draw();renderQueue();
+ loadVisiblePlayerPhotos();
+}
+function renderScore(){
+ const tetherCounts=new Array(players.length).fill(0);
+ for(const t of tethers)if(t.active&&tetherCounts[t.owner]!==undefined)tetherCounts[t.owner]++;
+ const sorted=[...players].sort((a,b)=>Number(b.alive)-Number(a.alive)||b.score-a.score);
+ $('score').innerHTML=sorted.map((p,i)=>{const photo=playerPhotos.get(p.name);return `<div class="player" style="opacity:${p.alive?1:.42}"><div class="avatar" style="--c:${p.color}">${photo?`<img src="${photo.src}" alt="" loading="lazy" decoding="async">`:p.tag.slice(0,2)}</div><div style="min-width:0"><div class="pname">${i+1}. ${p.name}</div><div class="pmeta">${p.alive?`IN ARENA · ${tetherCounts[p.id]} TETHERS`:'ELIMINATED'}</div></div></div>`}).join('');scoreDirty=false;lastScoreRender=performance.now();
+}
+function renderQueue(){$('queue').innerHTML=queue.length?queue.map((idx,i)=>`<div class="queue-item"><span>${i+1}.</span><strong>${roster[idx][0]}</strong><b>WAITING</b></div>`).join(''):'<div class="small">Queue is empty. Chat requests will appear here.</div>'}
+function requestPlayer(raw){const key=norm(raw),idx=aliases.get(key);if(idx===undefined){$('chatStatus').textContent='Name not found in the 100-player roster.';return}if(queue.includes(idx)){$('chatStatus').textContent=roster[idx][0]+' is already waiting in the queue.';return}queue.push(idx);$('chatStatus').textContent=roster[idx][0]+' added to the next-round queue.';renderQueue();
+ if(roundEnded&&championIndex!==null){
+  $('overlay').innerHTML=`<span>🏆 WINNER ADVANCES · ${Math.min(queue.length,5)}/5 WAITING</span>`;
+ }
+}
+const ABILITY_ICONS={speed:'⚡',shield:'🛡️',mystery:'🎁'};
+function randomArenaPoint(){
+ const a=Math.random()*Math.PI*2,r=45+Math.random()*205;
+ return {x:CX+Math.cos(a)*r,y:CY+Math.sin(a)*r};
+}
+function spawnAbility(type){
+ const pos=randomArenaPoint();abilityItems.push({type,x:pos.x,y:pos.y,phase:Math.random()*Math.PI*2});
+}
+function grantSpeed(p){p.speedUntil=elapsed+10;keepPlayerSpeed(p);}
+function grantShield(p){p.shields=Math.min(3,p.shields+1);}
+function collectAbility(item,p){
+ if(item.type==='speed'){grantSpeed(p);showLiveEvent('⚡ '+p.name+' collected Speed of Light · 10 seconds');}
+ else if(item.type==='shield'){grantShield(p);showLiveEvent('🛡️ '+p.name+' collected a Protective Shield');}
+ else if(item.type==='mystery'){
+  const roll=Math.random();
+  if(roll<1/3){grantSpeed(p);showLiveEvent('🎁 Mystery Box: '+p.name+' won Speed of Light · 10 seconds');}
+  else if(roll<2/3){grantShield(p);showLiveEvent('🎁 Mystery Box: '+p.name+' won a Protective Shield');}
+  else{applyLightning(p);}
+ }
+}
+function applyLightning(owner){
+ const targets=players.filter(p=>p.alive&&p.id!==owner.id);if(!targets.length){showLiveEvent('⚡ No opponent available for lightning');return;}
+ const target=targets[Math.floor(Math.random()*targets.length)];
+ lightningEffects.push({fromX:owner.x,fromY:owner.y,toX:target.x,toY:target.y,targetId:target.id,age:0,duration:1.65,seed:Math.random()*1000});
+ $('state').textContent='⚡ '+owner.name+' is striking '+target.name+' with lightning';
+ showLiveEvent('⚡ LIGHTNING STRIKE! '+owner.name+' → '+target.name);
+}
+function applyMeteor(){
+ const targets=players.filter(p=>p.alive);if(!targets.length)return;
+ const target=targets[Math.floor(Math.random()*targets.length)];
+ const a=Math.random()*Math.PI*2,from={x:CX+Math.cos(a)*285,y:CY+Math.sin(a)*285};
+ meteors.push({x:from.x,y:from.y,fromX:from.x,fromY:from.y,targetId:target.id,age:0,duration:.9,phase:Math.random()*6.28});
+ showLiveEvent('☄️ Meteor incoming for '+target.name+'!');
+}
+function impactMeteor(meteor){
+ const target=players[meteor.targetId];if(!target||!target.alive)return;
+ const ropes=tethers.filter(t=>t.owner===target.id&&t.active).slice(0,3);
+ ropes.forEach(cutTether);
+ showLiveEvent('☄️ Meteor hit '+target.name+' · '+ropes.length+' rope(s) cut');
+}
+function spawnEliminationEffect(p){
+ eliminationEffects.push({x:p.x,y:p.y,age:0,duration:.8,color:p.color,phase:Math.random()*6.28});
+}
+function updateVisualEffects(dt){
+ const step=dt/60;
+ for(let i=meteors.length-1;i>=0;i--){
+  const m=meteors[i],target=players[m.targetId];m.age+=step;
+  if(target&&target.alive){const q=Math.min(1,m.age/m.duration);const ease=q*q*(3-2*q);m.x=m.fromX+(target.x-m.fromX)*ease;m.y=m.fromY+(target.y-m.fromY)*ease;}
+  if(m.age>=m.duration){impactMeteor(m);meteors.splice(i,1);}
+ }
+ for(let i=eliminationEffects.length-1;i>=0;i--){eliminationEffects[i].age+=step;if(eliminationEffects[i].age>=eliminationEffects[i].duration)eliminationEffects.splice(i,1);}
+ for(let i=lightningEffects.length-1;i>=0;i--){
+  const bolt=lightningEffects[i];bolt.age+=step;
+  const target=players[bolt.targetId];if(target&&target.alive){bolt.toX=target.x;bolt.toY=target.y;}
+  if(bolt.age>=bolt.duration){
+   if(target&&target.alive){target.alive=false;for(const t of tethers)if(t.owner===target.id)t.active=false;spawnEliminationEffect(target);$('alive').textContent=players.filter(p=>p.alive).length;scoreDirty=true;$('state').textContent='⚡ '+target.name+' eliminated by lightning';showLiveEvent('⚡ '+target.name+' was eliminated by LIGHTNING!');}
+   lightningEffects.splice(i,1);
+  }
+ }
+}
+
+function handleDonation(event){
+ const donor=String(event.author||'Anonymous');
+ const amount=event.amount==null?'':String(event.amount);
+ const currency=String(event.currency||'');
+ const note=String(event.text||'').trim();
+ const summary='💚 DONATION · '+donor+' · '+amount+(currency?' '+currency:'')+(note?' · '+note:'');
+ $('state').textContent='💚 Donation received · '+donor+' · '+amount+(currency?' '+currency:'');
+ showLiveEvent(summary);
+ // Donations are informational only. The streamer reviews the amount and decides manually.
+}
+function handleAbilityEvent(event){
+ if(event.type==='like'){
+  const n=Math.max(1,Math.floor(Number(event.count)||1));
+  for(let i=0;i<n;i++)spawnAbility('speed');
+ }else if(event.type==='subscribe'){
+  spawnAbility('shield');
+ }else if(event.type==='superchat'){
+  applyMeteor();
+ }else if(event.type==='supersticker'){
+  spawnAbility('mystery');
+ }else if(event.type==='donation'){
+  handleDonation(event);
+ }
+}
+function addTethers(p,count=3,sectorIndex=null){
+ const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy)||1;
+ const base=sectorIndex===null?Math.atan2(dy,dx):(Math.PI*2*sectorIndex/6);
+ if(sectorIndex!==null){
+  // Exactly one sixth of the circumference: a 60-degree sector centered on this player.
+  const sectorWidth=(Math.PI*2)/6;
+  for(let i=0;i<count;i++){
+   const offset=-sectorWidth/2+(i/(count-1))*sectorWidth;
+   const a=base+offset;
+   tethers.push({owner:p.id,ax:CX+Math.cos(a)*ANCHOR_R,ay:CY+Math.sin(a)*ANCHOR_R,active:true});
+  }
+ }else{
+  // Each subsequent wall collision adds exactly three strands at the impact-side wall.
+  const spread=count>3?.018:.075;
+  for(let i=0;i<count;i++){
+   const offset=(i-(count-1)/2)*spread;
+   const a=base+offset;
+   tethers.push({owner:p.id,ax:CX+Math.cos(a)*ANCHOR_R,ay:CY+Math.sin(a)*ANCHOR_R,active:true});
+  }
+ }
+ scoreDirty=true;
+}
+function pointSegDist2(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=t<0?0:t>1?1:t;const ex=px-(x1+t*dx),ey=py-(y1+t*dy);return ex*ex+ey*ey}
+const CUT_DIST2=(PLAYER_R*.62)**2;
+function cutTether(t){
+ if(!t.active)return;
+ const p=players[t.owner];if(!p||!p.alive){t.active=false;return;}
+ if(p.shields>0){p.shields--;showLiveEvent('🛡️ '+p.name+' blocked one hit');scoreDirty=true;return;}
+ t.active=false;
+ let remaining=0;
+ for(let i=0;i<tethers.length;i++)if(tethers[i].owner===p.id&&tethers[i].active)remaining++;
+ if(remaining===0){
+  p.alive=false;spawnEliminationEffect(p);
+  $('alive').textContent=players.filter(x=>x.alive).length;
+  $('state').textContent=p.name+' ELIMINATED';
+ }
+ scoreDirty=true;
+}
+
+function draw(){ctx.fillStyle='#071c1b';ctx.fillRect(0,0,720,720);const bg=ctx.createRadialGradient(360,330,40,360,360,350);bg.addColorStop(0,'#173c35');bg.addColorStop(1,'#071c1b');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(CX,CY,RING_R,0,Math.PI*2);ctx.fill();ctx.save();ctx.beginPath();ctx.arc(CX,CY,318,0,Math.PI*2);ctx.clip();ctx.strokeStyle='#ffffff20';ctx.lineWidth=3;ctx.strokeRect(95,95,530,530);ctx.beginPath();ctx.moveTo(360,95);ctx.lineTo(360,625);ctx.stroke();ctx.beginPath();ctx.arc(360,360,88,0,Math.PI*2);ctx.stroke();ctx.strokeRect(95,260,85,200);ctx.strokeRect(540,260,85,200);ctx.strokeRect(95,300,35,120);ctx.strokeRect(590,300,35,120);
+for(const item of abilityItems){const pulse=1+Math.sin(performance.now()/180+item.phase)*.08;ctx.save();ctx.translate(item.x,item.y);ctx.scale(pulse,pulse);ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fillStyle='#07101deF';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=item.type==='speed'?'#4ce0c1':item.type==='shield'?'#75a7ff':'#ffc857';ctx.stroke();ctx.font='25px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ABILITY_ICONS[item.type],0,1);ctx.restore();}
+for(const m of meteors){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(Math.atan2(m.y-m.fromY,m.x-m.fromX)+Math.PI/2);ctx.strokeStyle='#ff9b42';ctx.lineWidth=13;ctx.lineCap='round';ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(0,48);ctx.stroke();ctx.globalAlpha=1;ctx.font='38px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#ff6b35';ctx.shadowBlur=22;ctx.fillText('☄️',0,0);ctx.restore();}
+for(const bolt of lightningEffects){const q=bolt.age/bolt.duration;const pulse=.72+.28*Math.sin(bolt.age*24);const fade=q<.82?1:Math.max(0,(1-q)/.18);ctx.save();ctx.globalAlpha=fade*pulse;ctx.strokeStyle='#f5f8ff';ctx.lineWidth=10;ctx.shadowColor='#65baff';ctx.shadowBlur=34;ctx.lineCap='round';const dx=bolt.toX-bolt.fromX,dy=bolt.toY-bolt.fromY,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;ctx.beginPath();ctx.moveTo(bolt.fromX,bolt.fromY);for(let k=1;k<9;k++){const t=k/9,j=(Math.sin(bolt.seed+k*17+bolt.age*8)*.5)*30;ctx.lineTo(bolt.fromX+dx*t+nx*j,bolt.fromY+dy*t+ny*j);}ctx.lineTo(bolt.toX,bolt.toY);ctx.stroke();ctx.strokeStyle='#8ed8ff';ctx.lineWidth=3;ctx.shadowBlur=14;ctx.stroke();ctx.restore();}
+for(const fx of eliminationEffects){const q=fx.age/fx.duration;ctx.save();ctx.globalAlpha=1-q;ctx.strokeStyle=fx.color;ctx.lineWidth=5*(1-q)+1;ctx.beginPath();ctx.arc(fx.x,fx.y,PLAYER_R+q*52,0,Math.PI*2);ctx.stroke();for(let k=0;k<9;k++){const a=fx.phase+k*Math.PI*2/9,r=PLAYER_R+q*60;ctx.fillStyle=fx.color;ctx.beginPath();ctx.arc(fx.x+Math.cos(a)*r,fx.y+Math.sin(a)*r,4*(1-q)+1,0,Math.PI*2);ctx.fill();}ctx.restore();}
+ctx.lineCap='round';for(let i=0;i<tethers.length;i++){const t=tethers[i];if(!t.active)continue;const p=players[t.owner];if(!p||!p.alive)continue;ctx.beginPath();ctx.moveTo(t.ax,t.ay);ctx.lineTo(p.x,p.y);ctx.strokeStyle=p.color;ctx.globalAlpha=.88;ctx.lineWidth=2.5;ctx.stroke()}ctx.globalAlpha=1;
+for(let i=0;i<players.length;i++){const p=players[i];if(!p.alive)continue;
+if(p.speedUntil>elapsed){const pulse=1+Math.sin(performance.now()/75+p.id)*.12;ctx.save();ctx.strokeStyle='#4ce0c1';ctx.lineWidth=5;ctx.shadowColor='#4ce0c1';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p.x,p.y,PLAYER_R+9*pulse,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.75;for(let k=0;k<3;k++){const a=performance.now()/170+k*Math.PI*2/3;ctx.beginPath();ctx.moveTo(p.x-Math.cos(a)*48,p.y-Math.sin(a)*48);ctx.lineTo(p.x-Math.cos(a)*65,p.y-Math.sin(a)*65);ctx.stroke();}ctx.restore();}
+if(p.shields>0){ctx.save();ctx.strokeStyle='#75a7ff';ctx.lineWidth=4;ctx.shadowColor='#75a7ff';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(p.x,p.y,PLAYER_R+9+Math.sin(performance.now()/140+p.id)*2,0,Math.PI*2);ctx.stroke();ctx.font='19px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',p.x+PLAYER_R-3,p.y-PLAYER_R+2);ctx.restore();}
+const photo=playerPhotos.get(p.name);ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,PLAYER_R,0,Math.PI*2);ctx.clip();if(photo){
+ const sw=photo.naturalWidth||photo.width,sh=photo.naturalHeight||photo.height;
+ const side=Math.min(sw,sh);
+ const sx=Math.max(0,Math.min(sw-side,(sw-side)/2));
+ const sy=Math.max(0,Math.min(sh-side,sh>sw?Math.floor(sh*.08):0));
+ ctx.drawImage(photo,sx,sy,side,side,p.x-PLAYER_R,p.y-PLAYER_R,PLAYER_R*2,PLAYER_R*2);
+ }else{ctx.fillStyle=p.color;ctx.fillRect(p.x-PLAYER_R,p.y-PLAYER_R,PLAYER_R*2,PLAYER_R*2);ctx.fillStyle='#08111d';ctx.font='900 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.tag.slice(0,3),p.x,p.y+1)}ctx.restore();ctx.beginPath();ctx.arc(p.x,p.y,PLAYER_R,0,Math.PI*2);ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.fillText(p.name.split(' ').slice(-1)[0].slice(0,12),p.x,p.y+PLAYER_R+19)}
+ctx.restore();const ring=ctx.createLinearGradient(40,100,680,620);ring.addColorStop(0,'#ffc857');ring.addColorStop(.5,'#4ce0c1');ring.addColorStop(1,'#b77cff');ctx.beginPath();ctx.arc(CX,CY,RING_R,0,Math.PI*2);ctx.strokeStyle=ring;ctx.lineWidth=9;ctx.stroke()}
+const PLAYER_SPEED=2.6; // Slightly faster than V13, still well below the original speed.
+function keepPlayerSpeed(p){const target=p.speedUntil>elapsed?PLAYER_SPEED*2.2:PLAYER_SPEED;const speed=Math.hypot(p.vx,p.vy);if(speed<0.001){const a=(p.id*2.399963)+0.4;p.vx=Math.cos(a)*target;p.vy=Math.sin(a)*target;}else{p.vx=p.vx/speed*target;p.vy=p.vy/speed*target;}}
+function update(dt){
+ updateVisualEffects(dt);
+ // Fixed substeps reduce tunnelling and keep physics stable across phone frame rates.
+ const steps=Math.max(1,Math.min(3,Math.ceil(dt*2)));
+ const step=dt/steps;
+ for(let sub=0;sub<steps;sub++){
+  let alive=players.filter(p=>p.alive);
+  for(const p of alive){
+   p.x+=p.vx*step;p.y+=p.vy*step;
+   const dx=p.x-CX,dy=p.y-CY,d=Math.hypot(dx,dy)||1;
+   if(d>PLAYER_LIMIT){
+    const nx=dx/d,ny=dy/d;
+    p.x=CX+nx*(PLAYER_LIMIT-.2);p.y=CY+ny*(PLAYER_LIMIT-.2);
+    const dot=p.vx*nx+p.vy*ny;
+    if(dot>0){p.vx-=2*dot*nx;p.vy-=2*dot*ny;}
+    // Every wall impact adds three new strands, as specified.
+    addTethers(p,3);
+   }
+   keepPlayerSpeed(p);
+   for(let k=abilityItems.length-1;k>=0;k--){const item=abilityItems[k];if((p.x-item.x)**2+(p.y-item.y)**2<(PLAYER_R+20)**2){abilityItems.splice(k,1);collectAbility(item,p);}}
+  }
+
+  alive=players.filter(p=>p.alive);
+  // Circle-circle collision: positional correction plus normal impulse only when approaching.
+  for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++){
+   const a=alive[i],b=alive[j],dx=b.x-a.x,dy=b.y-a.y;
+   const d2=dx*dx+dy*dy,min=PLAYER_R*2;
+   if(d2<min*min){
+    const d=Math.sqrt(d2)||.001,nx=dx/d,ny=dy/d,overlap=min-d;
+    const correction=Math.max(0,overlap-.05)*.52;
+    a.x-=nx*correction;a.y-=ny*correction;b.x+=nx*correction;b.y+=ny*correction;
+    const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+    if(rel<0){
+     const impulse=-(1.72*rel)/2;
+     a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;
+    }
+   }
+  }
+
+  // Test every opponent strand using point-to-segment distance; multiple distinct strands
+  // may be cut in a single substep if the ball genuinely crosses them.
+  alive=players.filter(p=>p.alive);
+  for(const p of alive){
+   for(const t of tethers){
+    if(t.owner===p.id)continue;
+    const owner=players[t.owner];if(!owner||!owner.alive)continue;
+    const minX=Math.min(t.ax,owner.x)-PLAYER_R,maxX=Math.max(t.ax,owner.x)+PLAYER_R;
+    const minY=Math.min(t.ay,owner.y)-PLAYER_R,maxY=Math.max(t.ay,owner.y)+PLAYER_R;
+    if(p.x<minX||p.x>maxX||p.y<minY||p.y>maxY)continue;
+    if(pointSegDist2(p.x,p.y,t.ax,t.ay,owner.x,owner.y)<CUT_DIST2)cutTether(t);
+   }
+  }
+  for(const p of players)if(p.alive)keepPlayerSpeed(p);
+ }
+}
+function finishRound(){
+ if(roundEnded)return;
+ roundEnded=true;running=false;paused=false;
+ const win=players.find(p=>p.alive);
+ championIndex=win?roster.findIndex(r=>r[0]===win.name):null;
+ if(win){
+  $('state').innerHTML=`<span class="status">ROUND WINNER: ${win.name} · ADVANCES</span>`;
+  const winnerPhoto=playerPhotos.get(win.name);
+  $('overlay').innerHTML=`<div class="winner-card">🏆<img id="winnerPortrait" src="${winnerPhoto?winnerPhoto.src:''}" style="${winnerPhoto?'':'display:none'}" alt=""><div class="winner-name">${win.name}</div><span>ROUND WINNER · ADVANCES</span></div>`;
+  // If the portrait loads after the result screen appears, update the winner card too.
+  if(!winnerPhoto){
+   const portrait=$('winnerPortrait');
+   const check=setInterval(()=>{
+    const found=playerPhotos.get(win.name);
+    if(found){portrait.src=found.src;portrait.style.display='block';clearInterval(check);}
+    if(!roundEnded){clearInterval(check);}
+   },250);
+   setTimeout(()=>clearInterval(check),12000);
+  }
+ }else{
+  $('state').textContent='ROUND FINISHED · NO SURVIVOR';
+  $('overlay').innerHTML='<span>ROUND FINISHED</span>';
+ }
+ $('overlay').style.display='grid';scoreDirty=true;renderScore();
+ $('next').disabled=false;
+ // Keep the arena running: winner advances when present; otherwise the next round is random-filled.
+ setTimeout(()=>{
+  if(!roundEnded)return;
+  const advancing=championIndex;
+  beginNextRound(true,advancing);
+  startMatch();
+ },2600);
+}
+function tick(t){
+ if(!running||paused)return;
+ const frameDelta=Math.min(Math.max((t-last)/16.67||1,.25),2.5);last=t;
+ elapsed+=frameDelta/60;
+ const total=Math.floor(elapsed),mins=String(Math.floor(total/60)).padStart(2,'0'),secs=String(total%60).padStart(2,'0');
+ $('timer').textContent=mins+':'+secs;
+ physicsAccumulator+=frameDelta;
+ let steps=0;
+ while(physicsAccumulator>=1&&steps<3){update(1);physicsAccumulator-=1;steps++;}
+ if(steps===3&&physicsAccumulator>2)physicsAccumulator=0;
+ draw();if(scoreDirty&&t-lastScoreRender>300)renderScore();
+ const alivePlayers=players.filter(p=>p.alive);
+ const count=alivePlayers.length;$('alive').textContent=count;
+ if(count<=1){finishRound();return}
+ raf=requestAnimationFrame(tick);
+}
+function startMatch(){
+ if(running||starting)return;
+ if(players.length!==6)beginNextRound(false);
+ running=false;paused=false;starting=true;physicsAccumulator=0;
+ $('overlay').innerHTML='<span>GET READY · 2</span>';$('overlay').style.display='grid';
+ $('state').textContent='Round starts in 2 seconds…';
+ clearTimeout(startDelayTimer);
+ startDelayTimer=setTimeout(()=>{
+  starting=false;running=true;last=performance.now();
+  $('overlay').style.display='none';
+  $('state').textContent='Round in progress · Chat requests are queued for the next round';
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+ },2000);
+}
+function beginNextRound(increment=true,advanceIndex=null){
+ if(increment)battle++;
+ roundEnded=false;championIndex=null;
+ $('battle').textContent='#'+String(battle).padStart(2,'0');
+ elapsed=0;physicsAccumulator=0;$('timer').textContent='00:00';$('next').disabled=true;
+ // Always create the next round immediately: queued players are selected FIFO,
+ // and any empty places are filled randomly from the remaining roster.
+ const picks=chooseRound(advanceIndex);
+ createRound(picks);
+ const queuedCount=Math.min(queue.length,5);
+ $('state').textContent=`Round ${battle} ready · ${advanceIndex!==null?'winner + ':''}${queuedCount} queued, remaining places random`;
+ $('overlay').innerHTML='<span>GET READY · NEXT ROUND STARTING</span>';
+ $('overlay').style.display='grid';
+ return true;
+}
+$('start').onclick=()=>{if(!running&&!starting)startMatch();else if(paused){paused=false;last=performance.now();raf=requestAnimationFrame(tick)}};
+$('pause').onclick=()=>{if(running){paused=!paused;if(paused){cancelAnimationFrame(raf);$('state').textContent='Paused'}else{last=performance.now();$('state').textContent='Round in progress';raf=requestAnimationFrame(tick)}}};
+$('next').onclick=()=>{
+ if(running)return;
+ const advancing=roundEnded?championIndex:null;
+ beginNextRound(true,advancing);
+ startMatch();
+};
+$('send').onclick=()=>{const v=$('chatName').value.trim();if(v){requestPlayer(v);$('chatName').value=''}};
+$('chatName').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
+$('clearQueue').onclick=()=>{queue=[];renderQueue();$('chatStatus').textContent='Queue cleared.'};
+$('resetAll').onclick=()=>{clearTimeout(startDelayTimer);starting=false;running=false;paused=false;roundEnded=false;championIndex=null;cancelAnimationFrame(raf);battle=1;queue=[];$('chatStatus').textContent='Game reset.';renderQueue();createRound([0,1,2,3,4,5]);$('battle').textContent='#01';$('state').textContent='Opening round ready · 6 players'};
+$('next').disabled=true;
+// Manual test buttons simulate the same internal event handlers as live events.
+$('testLike').onclick=()=>{handleAbilityEvent({type:'like',count:1});$('testStatus').textContent='Test: 1 new like simulated. One Speed item appeared in the arena.';};
+$('testSub').onclick=()=>{handleAbilityEvent({type:'subscribe'});$('testStatus').textContent='Test: one new subscriber simulated. A Shield item appeared in the arena.';};
+$('testSticker').onclick=()=>{handleAbilityEvent({type:'supersticker'});$('testStatus').textContent='Test: one Super Sticker simulated. A Mystery Box appeared in the arena.';};
+$('testSuperchat').onclick=()=>{handleAbilityEvent({type:'superchat'});$('testStatus').textContent='Test: Super Chat simulated. A visible meteor now flies across the arena and hits a random living player, cutting up to 3 active ropes.';};
+$('testDonation').onclick=()=>{if(confirm('Show a simulated donation notification? This will not end the game or your YouTube stream.')){handleAbilityEvent({type:'donation',author:'Test Viewer',amount:10,currency:'USD',text:'Test donation'});$('testStatus').textContent='Test: donation notification shown. No game or stream was stopped.';}};
+async function loadVisiblePlayerPhotos(){
+ const targets=players.map(p=>p.name).filter(n=>!playerPhotos.has(n)&&!photoLoads.has(n));
+ targets.forEach(n=>photoLoads.add(n));
+ const fetchJson=async(url,ms=6500)=>{
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);
+  try{const res=await fetch(url,{mode:'cors',signal:controller.signal,cache:'force-cache'});if(!res.ok)throw new Error('Photo lookup failed');return await res.json();}
+  finally{clearTimeout(timer);}
+ };
+ const loadImage=(playerName,url)=>new Promise(resolve=>{
+  const img=new Image();let settled=false;
+  const finish=(ok)=>{if(settled)return;settled=true;clearTimeout(timer);if(ok){img.onload=null;img.onerror=null;playerPhotos.set(playerName,img);scoreDirty=true;renderScore();draw();}resolve(ok);};
+  const timer=setTimeout(()=>finish(false),10000);
+  img.decoding='async';img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=url;
+ });
+ await Promise.all(targets.map(async name=>{
+  try{
+   const title=photoTitles[name]||name;
+   let imageUrl='';
+   // One compact MediaWiki request is more reliable than serial summary + fallback requests.
+   try{
+    const api='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=320&titles='+encodeURIComponent(title);
+    const data=await fetchJson(api);const pages=data.query&&data.query.pages||{};
+    const page=Object.values(pages).find(x=>x&&x.thumbnail&&x.thumbnail.source);
+    imageUrl=page&&page.thumbnail&&page.thumbnail.source||'';
+   }catch(e){}
+   // Fallback to the REST summary endpoint if pageimages has no thumbnail.
+   if(!imageUrl){
+    try{const data=await fetchJson('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));imageUrl=data.thumbnail&&data.thumbnail.source||'';}catch(e){}
+   }
+   if(imageUrl)await loadImage(name,imageUrl);
+  }catch(e){}
+  finally{photoLoads.delete(name);}
+ }));
+}
+// Render-hosted YouTube chat bridge. Chat text requests players; paid events
+// are surfaced as ability triggers for the game's ability layer.
+const BRIDGE_URL='https://tether-arena.onrender.com';
+let liveEvents=null,liveConnected=false;
+function setLiveStatus(text){$('liveStatus').textContent=text;}
+function showLiveEvent(text){$('liveEvent').textContent=text;}
+function closeLiveEvents(){if(liveEvents){liveEvents.close();liveEvents=null;}liveConnected=false;}
+$('connectLive').onclick=async()=>{
+ const videoUrl=$('liveUrl').value.trim();
+ if(!videoUrl){setLiveStatus('Paste a YouTube live URL first.');return;}
+ $('connectLive').disabled=true;setLiveStatus('Connecting to bridge…');
+ try{
+  const response=await fetch(BRIDGE_URL+'/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({videoUrl})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Bridge connection failed');
+  closeLiveEvents();liveEvents=new EventSource(BRIDGE_URL+'/events');
+  liveEvents.onopen=()=>setLiveStatus('Bridge stream open · waiting for YouTube chat');
+  liveEvents.onmessage=(message)=>{
+   let event;try{event=JSON.parse(message.data);}catch{return;}
+   if(event.type==='status'){
+    liveConnected=!!event.connected;setLiveStatus(event.message|| (liveConnected?'Connected':'Disconnected'));return;
+   }
+   if(event.type==='message'){
+    const text=(event.text||'').trim();
+    // Accept a direct roster name or the explicit !join /join command.
+    const request=text.replace(/^[/!]join\s+/i,'').trim();
+    if(request&&aliases.has(norm(request)))requestPlayer(request);
+    showLiveEvent('CHAT · '+(event.author||'Viewer')+': '+text);
+   }else if(event.type==='donation'){
+    handleAbilityEvent(event);
+   }else if(['like','subscribe','superchat','supersticker'].includes(event.type)){
+    handleAbilityEvent(event);
+    $('state').textContent='Ability event · '+event.type+' · '+(event.author||'YouTube');
+   }
+  };
+  liveEvents.onerror=()=>setLiveStatus('SSE reconnecting… (Render/server may be waking up)');
+ }catch(error){setLiveStatus('Error: '+error.message);}
+ finally{$('connectLive').disabled=false;}
+};
+$('disconnectLive').onclick=async()=>{
+ closeLiveEvents();
+ try{await fetch(BRIDGE_URL+'/disconnect',{method:'POST'});}catch{}
+ setLiveStatus('Disconnected');showLiveEvent('Live chat disconnected.');
+};
+createRound([0,1,2,3,4,5]);
+</script></body></html>
